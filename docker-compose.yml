@@ -15,5 +15,19 @@ services:
       timeout: 5s
       retries: 5
 
+  dotnet-api:
+    build: ./backend-dotnet
+    container_name: smartclaims-dotnet-api
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    ports:
+      - "5001:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:

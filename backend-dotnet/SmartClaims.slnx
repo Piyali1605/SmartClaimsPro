@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SmartClaims.API/SmartClaims.API.csproj" />
+  <Project Path="SmartClaims.Application/SmartClaims.Application.csproj" />
+  <Project Path="SmartClaims.Domain/SmartClaims.Domain.csproj" />
+  <Project Path="SmartClaims.Infrastructure/SmartClaims.Infrastructure.csproj" />
+</Solution>
