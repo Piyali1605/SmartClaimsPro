@@ -37,7 +37,7 @@ public class PostgresClaimsRepository : IClaimsRepository
                    waiting_period_months AS WaitingPeriodMonths, copay_percent AS CopayPercent,
                    benefits AS Benefits, exclusions AS Exclusions
             FROM claims_schema.policies
-            WHERE plan_name ILIKE @Pattern OR benefits ILIKE @Pattern OR category ILIKE @Pattern
+            WHERE plan_code ILIKE @Pattern OR plan_name ILIKE @Pattern OR benefits ILIKE @Pattern OR category ILIKE @Pattern
             ORDER BY id;";
 
         return await conn.QueryAsync<InsurancePolicy>(searchSql, new { Pattern = $"%{keyword.Trim()}%" });

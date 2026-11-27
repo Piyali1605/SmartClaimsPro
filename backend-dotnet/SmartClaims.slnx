@@ -3,4 +3,5 @@
   <Project Path="SmartClaims.Application/SmartClaims.Application.csproj" />
   <Project Path="SmartClaims.Domain/SmartClaims.Domain.csproj" />
   <Project Path="SmartClaims.Infrastructure/SmartClaims.Infrastructure.csproj" />
+  <Project Path="SmartClaims.Tests/SmartClaims.Tests.csproj" />
 </Solution>

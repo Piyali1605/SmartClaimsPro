@@ -29,5 +29,13 @@ services:
       postgres:
         condition: service_healthy
 
+  yarp-gateway:
+    build: ./gateway-yarp
+    container_name: smartclaims-yarp-gateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - dotnet-api
+
 volumes:
   pgdata:
