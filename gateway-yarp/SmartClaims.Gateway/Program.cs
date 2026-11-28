@@ -21,7 +21,9 @@ app.MapGet("/gateway/health", () => Results.Ok(new
     status = "Healthy"
 }));
 
+app.MapGet("/", () => Results.Redirect("/gateway/health"));
 // Forward matching requests to downstream microservices
 app.MapReverseProxy();
+
 
 app.Run();

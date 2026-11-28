@@ -46,3 +46,13 @@ INSERT INTO claims_schema.settlement_ratios (fiscal_year, claim_category, total_
 ('2025-26', 'Overall', 68400, 66963, 1437, 97.90, 2.4),
 ('2025-26', 'Cardiac', 12400, 12176, 224, 98.20, 2.1),
 ('2025-26', 'Orthopedic', 9800, 9457, 343, 96.50, 2.8);
+
+CREATE INDEX IF NOT EXISTS idx_policies_category ON claims_schema.policies(category);
+
+CREATE TABLE IF NOT EXISTS ai_schema.policy_audit_logs (
+    id SERIAL PRIMARY KEY,
+    policy_number VARCHAR(30) NOT NULL,
+    plan_code VARCHAR(20) NOT NULL,
+    member_name VARCHAR(100) NOT NULL,
+    received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
