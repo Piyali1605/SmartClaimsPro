@@ -11,3 +11,8 @@
 - **Root Cause:** Unit tests mocked `IClaimsRepository`, masking a SQL predicate bug in `PostgresClaimsRepository.SearchPoliciesAsync`—the `WHERE` clause searched `plan_name`, `benefits`, and `category`, omitting the `plan_code` column.
 - **Resolution:** Added `plan_code ILIKE @Pattern` to the SQL filter.
 - **Better Production Alternative:** Add a dedicated `GetByPlanCodeAsync` method querying `WHERE plan_code = @PlanCode` to leverage the `UNIQUE` index instead of a wildcard `ILIKE` scan, plus add integration tests alongside unit tests.
+## 3. Docker BuildKit PyPI `ReadTimeoutError` & Python `cp312` Wheelhouse Fix
+- **Symptom:** `docker compose up --build` failed on `python-api` with `ReadTimeoutError` connecting to `pypi.org`, and an initial offline wheel download failed on `asyncpg` (`No matching distribution found`).
+- **Root Cause:** Docker's BuildKit bridge network inside Codespaces hit an MTU/TLS handshake timeout reaching `pypi.org`, and a generic `pip download` fetched `asyncpg` C-extension wheels compiled for the host's Python version rather than the container's `python:3.12-slim` (`cp312`).
+- **Resolution:** Pre-downloaded target-platform binary wheels on the host using `pip download --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 -d backend-python/wheels -r backend-python/requirements.txt` and configured `Dockerfile` to install offline via `pip install --no-index --find-links=/wheels`.
+- **Takeaway:** Always specify `--platform` and `--python-version` when building cross-environment wheelhouses for C-extension packages like `asyncpg`.
