@@ -16,3 +16,8 @@
 - **Root Cause:** Docker's BuildKit bridge network inside Codespaces hit an MTU/TLS handshake timeout reaching `pypi.org`, and a generic `pip download` fetched `asyncpg` C-extension wheels compiled for the host's Python version rather than the container's `python:3.12-slim` (`cp312`).
 - **Resolution:** Pre-downloaded target-platform binary wheels on the host using `pip download --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 -d backend-python/wheels -r backend-python/requirements.txt` and configured `Dockerfile` to install offline via `pip install --no-index --find-links=/wheels`.
 - **Takeaway:** Always specify `--platform` and `--python-version` when building cross-environment wheelhouses for C-extension packages like `asyncpg`.
+## 4. Duplicate Event Processing Under RabbitMQ At-Least-Once Delivery
+- **Symptom:** In distributed messaging, network blips or consumer restarts before `ACK` cause RabbitMQ to redeliver the same `PolicyPurchasedEvent`, risking duplicate rows in `ai_schema.policy_audit_logs`.
+- **Root Cause:** Message brokers guarantee **At-Least-Once Delivery**, meaning consumers must be explicitly designed to handle duplicate deliveries safely.
+- **Resolution:** Added a `UNIQUE` constraint on `policy_number` in `ai_schema.policy_audit_logs` (acting as our natural **Idempotency Key**) and updated the Python consumer's SQL insert to use `INSERT INTO ... ON CONFLICT (policy_number) DO NOTHING`.
+- **Takeaway:** Always pair async message consumers with database-level uniqueness constraints and idempotent upserts so retries never corrupt state.

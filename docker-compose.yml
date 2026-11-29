@@ -41,6 +41,9 @@ services:
       RabbitMQ__Host: "rabbitmq"
       RabbitMQ__User: "${RABBITMQ_USER}"
       RabbitMQ__Pass: "${RABBITMQ_PASS}"
+      Jwt__Secret: "${JWT_SECRET}"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
     ports:
       - "5001:8080"
     depends_on:
@@ -69,6 +72,12 @@ services:
   yarp-gateway:
     build: ./gateway-yarp
     container_name: smartclaims-yarp-gateway
+    env_file:
+      - .env
+    environment:
+      Jwt__Secret: "${JWT_SECRET}"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
     ports:
       - "5000:8080"
     depends_on:

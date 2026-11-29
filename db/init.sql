@@ -51,7 +51,7 @@ CREATE INDEX IF NOT EXISTS idx_policies_category ON claims_schema.policies(categ
 
 CREATE TABLE IF NOT EXISTS ai_schema.policy_audit_logs (
     id SERIAL PRIMARY KEY,
-    policy_number VARCHAR(30) NOT NULL,
+    policy_number VARCHAR(30) UNIQUE NOT NULL,
     plan_code VARCHAR(20) NOT NULL,
     member_name VARCHAR(100) NOT NULL,
     received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

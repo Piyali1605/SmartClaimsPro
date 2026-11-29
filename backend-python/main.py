@@ -28,8 +28,9 @@ async def consume_policy_purchases():
                         try:
                             # Write a parameterized INSERT query into ai_schema.policy_audit_logs
                             # columns: (policy_number, plan_code, member_name) using $1, $2, $3
+                            
                             await conn.execute(
-                                "INSERT INTO ai_schema.policy_audit_logs(policy_number, plan_code, member_name) Values($1, $2,$3)",
+                                "INSERT INTO ai_schema.policy_audit_logs(policy_number, plan_code, member_name) Values($1, $2,$3) ON CONFLICT (policy_number) DO NOTHING",
                                 data["policy_number"],
                                 data["plan_code"],
                                 data["member_name"],
