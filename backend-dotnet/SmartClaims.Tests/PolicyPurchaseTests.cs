@@ -10,6 +10,7 @@ namespace SmartClaims.Tests;
 
 public class PolicyPurchaseTests
 {
+   
     [Fact]
     public async Task PurchasePolicy_SeniorCitizenWithUpi_Applies15PercentDiscountAndGeneratesUpiTxn()
     {
@@ -32,7 +33,8 @@ public class PolicyPurchaseTests
             new UpiPaymentProcessor()
         });
 
-        var service = new PolicyPurchaseService(mockRepo.Object, strategies, factory);
+        var mockPublisher = new Mock<IEventPublisher>();
+        var service = new PolicyPurchaseService(mockRepo.Object, strategies, factory, mockPublisher.Object);
         var request = new PurchasePolicyRequest("SC-SENIOR", "Ramesh Roy", 65, 2, "SENIOR15", "UPI");
 
         // Act
@@ -42,6 +44,9 @@ public class PolicyPurchaseTests
         Assert.Equal(17000m, result.FinalPremium);
         Assert.Equal("SENIOR15", result.DiscountApplied);
         Assert.StartsWith("UPI-TXN-", result.PaymentTransactionId);
+        mockPublisher.Verify(
+            p => p.PublishPolicyPurchasedAsync(It.IsAny<string>(), "SC-SENIOR", "Ramesh Roy", 17000m),
+            Times.Once);
     }
 
     [Fact]
@@ -50,4 +55,5 @@ public class PolicyPurchaseTests
         var factory = new PaymentProcessorFactory(new List<IPaymentProcessor> { new UpiPaymentProcessor() });
         Assert.Throws<ArgumentException>(() => factory.GetProcessor("CRYPTO"));
     }
+
 }
