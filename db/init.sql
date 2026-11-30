@@ -56,3 +56,19 @@ CREATE TABLE IF NOT EXISTS ai_schema.policy_audit_logs (
     member_name VARCHAR(100) NOT NULL,
     received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS claims_schema.users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(128) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('Admin', 'Customer')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Seed users using PostgreSQL's built-in sha256 digest (passwords: Admin@123 and User@123)
+INSERT INTO claims_schema.users (username, password_hash, role) VALUES
+('admin', encode(sha256('Admin@123'::bytea), 'hex'), 'Admin'),
+('ananya', encode(sha256('User@123'::bytea), 'hex'), 'Customer'),
+('rohan', encode(sha256('User@123'::bytea), 'hex'), 'Customer')
+ON CONFLICT (username) DO NOTHING;
+

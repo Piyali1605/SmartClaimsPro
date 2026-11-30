@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Npgsql;
 using SmartClaims.Domain.Entities;
 using SmartClaims.Domain.Interfaces;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace SmartClaims.Infrastructure.Persistence;
 
@@ -69,4 +71,28 @@ public class PostgresClaimsRepository : IClaimsRepository
 
         return await conn.QueryAsync<SettlementRatio>(filterSql, new { Category = category.Trim() });
     }
+
+        public async Task<string?> ValidateUserAndGetRoleAsync(string username, string password)
+    {
+        byte[] hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
+        string passwordHash = Convert.ToHexString(hashBytes).ToLowerInvariant();
+
+        await using var conn = new NpgsqlConnection(_connectionString);
+        await conn.OpenAsync();
+
+        const string sql = """
+            SELECT role 
+            FROM claims_schema.users 
+            WHERE LOWER(username) = LOWER(@username) AND password_hash = @passwordHash
+            LIMIT 1;
+            """;
+
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("username", username);
+        cmd.Parameters.AddWithValue("passwordHash", passwordHash);
+
+        var result = await cmd.ExecuteScalarAsync();
+        return result?.ToString();
+    }
+
 }
