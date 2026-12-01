@@ -30,6 +30,18 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: smartclaims-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5  
+    
+
   dotnet-api:
     build: ./backend-dotnet
     container_name: smartclaims-dotnet-api
@@ -41,6 +53,7 @@ services:
       RabbitMQ__Host: "rabbitmq"
       RabbitMQ__User: "${RABBITMQ_USER}"
       RabbitMQ__Pass: "${RABBITMQ_PASS}"
+      Redis__Connection: "redis:6379"
       Jwt__Secret: "${JWT_SECRET}"
       Jwt__Issuer: "${JWT_ISSUER}"
       Jwt__Audience: "${JWT_AUDIENCE}"
@@ -51,6 +64,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy  
 
   python-api:
     build: ./backend-python

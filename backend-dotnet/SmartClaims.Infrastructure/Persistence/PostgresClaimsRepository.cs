@@ -18,6 +18,9 @@ public class PostgresClaimsRepository : IClaimsRepository
             ?? throw new InvalidOperationException("Database connection string is missing.");
     }
 
+    public Task InvalidateCatalogCacheAsync() => Task.CompletedTask;
+
+
     public async Task<IEnumerable<InsurancePolicy>> SearchPoliciesAsync(string? keyword)
     {
         await using var conn = new NpgsqlConnection(_connectionString);

@@ -20,7 +20,7 @@ if (!builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(keyVaultU
 }
 
 // 2. Register Clean Architecture Layers via DI
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<PolicyCatalogService>();
 builder.Services.AddScoped<PolicyPurchaseService>();
 builder.Services.AddSingleton<JwtTokenGenerator>();
@@ -112,5 +112,12 @@ app.MapPost("/api/policies/purchase", async (PurchasePolicyRequest request, Poli
 app.MapGet("/api/admin/audit-summary", () =>
     Results.Ok(new { message = "Welcome Admin! Confidential claims audit metrics unlocked.", timestampUtc = DateTime.UtcNow }))
     .RequireAuthorization("AdminOnly");
+
+app.MapPost("/api/admin/cache/invalidate", async (IClaimsRepository repo) =>
+{
+    await repo.InvalidateCatalogCacheAsync();
+    return Results.Ok(new { message = "Redis catalog cache invalidated successfully." });
+}).RequireAuthorization("AdminOnly");
+
 
 app.Run();
