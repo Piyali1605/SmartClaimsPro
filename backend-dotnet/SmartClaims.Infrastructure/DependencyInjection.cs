@@ -14,8 +14,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // Register Redis Distributed Cache
-       string redisConn = configuration["Redis:Connection"] ?? "localhost:6379";
+        string redisConn = configuration["Redis:Connection"] ?? "localhost:6379";
 
         services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConn));
 
@@ -37,4 +36,5 @@ public static class DependencyInjection
 
         services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
         return services;
+    }
 }

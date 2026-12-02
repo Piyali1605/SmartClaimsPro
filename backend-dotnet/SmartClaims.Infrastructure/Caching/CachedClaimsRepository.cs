@@ -1,4 +1,18 @@
+using System.Text.Json;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
+using SmartClaims.Domain.Entities;
+using SmartClaims.Domain.Interfaces;
+using StackExchange.Redis;
+
+namespace SmartClaims.Infrastructure.Caching;
+
+public class CachedClaimsRepository : IClaimsRepository
+{
+    private readonly IClaimsRepository _innerRepository;
+    private readonly IDistributedCache _cache;
     private readonly IDatabase _redisDb;
+    private readonly ILogger<CachedClaimsRepository> _logger;
 
     public CachedClaimsRepository(
         IClaimsRepository innerRepository,
@@ -39,7 +53,6 @@
 
         if (!lockAcquired)
         {
-            // Another request is currently querying PostgreSQL—wait briefly and read from Redis
             await Task.Delay(50);
             cachedJson = await _cache.GetStringAsync(cacheKey);
             if (!string.IsNullOrEmpty(cachedJson))
@@ -63,3 +76,35 @@
             }
         }
     }
+
+    public async Task<IEnumerable<SettlementRatio>> GetSettlementRatiosAsync(string? category)
+    {
+        string normalizedKey = string.IsNullOrWhiteSpace(category) ? "all" : category.Trim().ToLowerInvariant();
+        string cacheKey = $"ratios:{normalizedKey}";
+
+        string? cachedJson = await _cache.GetStringAsync(cacheKey);
+        if (!string.IsNullOrEmpty(cachedJson))
+        {
+            _logger.LogInformation("[Redis CACHE HIT] Key: {CacheKey}", cacheKey);
+            return JsonSerializer.Deserialize<List<SettlementRatio>>(cachedJson) ?? new List<SettlementRatio>();
+        }
+
+        _logger.LogInformation("[Redis CACHE MISS] Key: {CacheKey} -> Querying PostgreSQL", cacheKey);
+        var ratios = (await _innerRepository.GetSettlementRatiosAsync(category)).ToList();
+        await _cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(ratios), CreateJitteredOptions());
+
+        return ratios;
+    }
+
+    public Task<string?> ValidateUserAndGetRoleAsync(string username, string password)
+    {
+        return _innerRepository.ValidateUserAndGetRoleAsync(username, password);
+    }
+
+    public async Task InvalidateCatalogCacheAsync()
+    {
+        await _cache.RemoveAsync("policies:all");
+        await _cache.RemoveAsync("ratios:all");
+        _logger.LogInformation("[Redis CACHE INVALIDATED] Evicted policies:all and ratios:all");
+    }
+}
