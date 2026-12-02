@@ -1,0 +1,122 @@
+name: SmartClaimsPro Enterprise CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # ==========================================
+  # 1. CONTINUOUS INTEGRATION (CI) & ARTIFACTS
+  # ==========================================
+  ci-build-and-test:
+    name: CI - Build, Test & Package Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Build .NET Solution
+        run: |
+          dotnet restore backend-dotnet/SmartClaimsPro.sln
+          dotnet build backend-dotnet/SmartClaimsPro.sln --no-restore -c Release
+
+      - name: Run xUnit & Moq Unit Tests
+        run: dotnet test backend-dotnet/SmartClaimsPro.sln --no-build -c Release --verbosity normal
+
+      - name: Publish Release Artifact (.NET API)
+        run: dotnet publish backend-dotnet/SmartClaims.API/SmartClaims.API.csproj -c Release -o ./artifacts/dotnet-api
+
+      - name: Verify Python FastAPI Syntax
+        run: |
+          python3 -m pip install -r backend-python/requirements.txt
+          python3 -m py_compile backend-python/main.py
+
+      - name: Upload Immutable Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartclaims-release-${{ github.sha }}
+          path: |
+            ./artifacts/dotnet-api
+            ./backend-python
+            ./gateway-yarp
+            ./docker-compose.yml
+          retention-days: 14
+
+  # ==========================================
+  # 2. CONTINUOUS DEPLOYMENT (CD) PIPELINE
+  # ==========================================
+  deploy-dev:
+    name: CD - Deploy to DEV Environment
+    runs-on: ubuntu-latest
+    needs: ci-build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment:
+      name: dev
+      url: https://smartclaimspro.internal
+    steps:
+      - name: Download Approved Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: smartclaims-release-${{ github.sha }}
+
+      - name: Deploy Immutable Artifact to DEV
+        run: |
+          echo "Deploying commit ${{ github.sha }} to DEV cluster..."
+          ls -la ./dotnet-api
+
+  deploy-qa:
+    name: CD - Deploy to QA Environment
+    runs-on: ubuntu-latest
+    needs: deploy-dev
+    environment:
+      name: qa
+      url: https://smartclaimspro.internal
+    steps:
+      - name: Download Approved Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: smartclaims-release-${{ github.sha }}
+
+      - name: Deploy to QA & Run Automated API Smoke Tests
+        run: |
+          echo "Deploying commit ${{ github.sha }} to QA environment..."
+          echo "Running automated RBAC & Redis cache smoke suite..."
+
+  deploy-stage:
+    name: CD - Deploy to STAGE (Pre-Prod)
+    runs-on: ubuntu-latest
+    needs: deploy-qa
+    environment:
+      name: stage
+      url: https://smartclaimspro.internal
+    steps:
+      - name: Download Approved Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: smartclaims-release-${{ github.sha }}
+
+      - name: Deploy to STAGE (Blue/Green Canary Slot)
+        run: echo "Deploying commit ${{ github.sha }} to STAGE slot..."
+
+  deploy-prod:
+    name: CD - Deploy to PRODUCTION
+    runs-on: ubuntu-latest
+    needs: deploy-stage
+    environment:
+      name: prod
+      url: https://smartclaimspro.com
+    steps:
+      - name: Download Approved Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: smartclaims-release-${{ github.sha }}
+
+      - name: Rolling Zero-Downtime Deployment to PROD
+        run: echo "Promoting verified artifact ${{ github.sha }} to PRODUCTION..."

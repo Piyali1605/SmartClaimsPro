@@ -1,0 +1,5 @@
+{
+  "name": "SmartClaimsPro Codespace",
+  "image": "://microsoft.com",
+  "postStartCommand": "bash -c 'cp -n .env.example .env && mkdir -p backend-python/wheels && pip download --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 -d backend-python/wheels -r backend-python/requirements.txt && docker compose up --build -d'"
+}
