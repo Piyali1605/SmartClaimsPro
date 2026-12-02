@@ -69,7 +69,7 @@ jobs:
       - name: Deploy Immutable Artifact to DEV
         run: |
           echo "Deploying commit ${{ github.sha }} to DEV cluster..."
-          ls -la ./dotnet-api
+          ls -la
 
   deploy-qa:
     name: CD - Deploy to QA Environment
