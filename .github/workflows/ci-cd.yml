@@ -24,11 +24,11 @@ jobs:
 
       - name: Restore & Build .NET Solution
         run: |
-          dotnet restore backend-dotnet/SmartClaimsPro.sln
-          dotnet build backend-dotnet/SmartClaimsPro.sln --no-restore -c Release
+          dotnet restore backend-dotnet/SmartClaims.slnx
+          dotnet build backend-dotnet/SmartClaims.slnx --no-restore -c Release
 
       - name: Run xUnit & Moq Unit Tests
-        run: dotnet test backend-dotnet/SmartClaimsPro.sln --no-build -c Release --verbosity normal
+        run: dotnet test backend-dotnet/SmartClaims.slnx --no-build -c Release --verbosity normal
 
       - name: Publish Release Artifact (.NET API)
         run: dotnet publish backend-dotnet/SmartClaims.API/SmartClaims.API.csproj -c Release -o ./artifacts/dotnet-api
